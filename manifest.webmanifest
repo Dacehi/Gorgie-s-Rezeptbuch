@@ -1,6 +1,6 @@
 {
-  "name": "Rezeptbuch",
-  "short_name": "Rezepte",
+  "name": "Gorgies Rezepte",
+  "short_name": "Gorgies Rezepte",
   "description": "Rezepte eintragen, bewerten und als gekocht markieren.",
   "lang": "de",
   "start_url": "./",

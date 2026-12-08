@@ -1,0 +1,406 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Rezeptbuch</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: eine schmale Spalte wie ein Kuechenheft: Kopf mit Zaehler, Filter, Rezeptkarten mit direkter Bewertung; Formular klappt oben auf. */
+:root{
+  --bg:#F2F5F1; --surface:#FFFFFF; --fg:#1B2721; --muted:#566259; --line:#D5DDD6;
+  --accent:#2E6B4F; --accent-fg:#FFFFFF; --accent-soft:#E0EDE5;
+  --star:#D9961A; --star-off:#C5CDC7; --danger:#A93A2A;
+  --display:'Bricolage Grotesque','Avenir Next',system-ui,sans-serif;
+  --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121915; --surface:#1B241F; --fg:#E7EDE8; --muted:#A2AFA6; --line:#2C3830;
+    --accent:#7FC29C; --accent-fg:#0F1A14; --accent-soft:#1F3328;
+    --star:#F0B64A; --star-off:#44514A; --danger:#EE8C7C; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121915; --surface:#1B241F; --fg:#E7EDE8; --muted:#A2AFA6; --line:#2C3830;
+  --accent:#7FC29C; --accent-fg:#0F1A14; --accent-soft:#1F3328;
+  --star:#F0B64A; --star-off:#44514A; --danger:#EE8C7C; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--body); font-size:16px; line-height:1.5;
+  padding-block:20px 48px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:640px; margin:0 auto; display:flex; flex-direction:column; gap:20px; min-width:0}
+h1,h2,h3{font-family:var(--display); margin:0; text-wrap:balance; line-height:1.15}
+h1{font-size:2rem; font-weight:700}
+h2{font-size:1.25rem; font-weight:700}
+button,input,textarea{font:inherit; color:inherit}
+:focus-visible{outline:3px solid var(--accent); outline-offset:2px}
+
+.head{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:12px}
+.head p{margin:4px 0 0; color:var(--muted)}
+.btn{
+  border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:10px 16px;
+  min-height:44px; cursor:pointer; font-weight:600;
+}
+.btn.primary{background:var(--accent); color:var(--accent-fg); border-color:var(--accent)}
+.btn.danger{color:var(--danger); border-color:var(--danger)}
+.btn.small{min-height:40px; padding:6px 12px; font-size:.9rem}
+
+.tools{display:flex; flex-direction:column; gap:12px}
+.field{width:100%; border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:11px 14px; min-height:44px}
+textarea.field{resize:vertical; min-height:110px}
+.chips{display:flex; flex-wrap:wrap; gap:8px}
+.chip{
+  border:1px solid var(--line); background:transparent; border-radius:999px; padding:7px 14px; min-height:40px;
+  cursor:pointer; font-weight:500; color:var(--muted);
+}
+.chip[aria-pressed="true"]{background:var(--accent-soft); border-color:var(--accent); color:var(--fg); font-weight:600}
+
+.sheet{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:14px}
+.sheet label,.lbl{font-weight:600; font-size:.9rem; display:block; margin-bottom:6px}
+.row{display:flex; flex-wrap:wrap; gap:12px; align-items:center}
+.row > *{min-width:0}
+.check{display:flex; align-items:center; gap:10px; min-height:44px; cursor:pointer}
+.check input{width:22px; height:22px; accent-color:var(--accent)}
+.err{color:var(--danger); font-size:.9rem; margin:0}
+.actions{display:flex; flex-wrap:wrap; gap:10px}
+
+.list{display:flex; flex-direction:column; gap:14px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; min-width:0}
+.card-top{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:10px}
+.card-top h2{overflow-wrap:anywhere; flex:1 1 180px}
+.pill{
+  border:1px solid var(--line); background:transparent; border-radius:999px; padding:6px 12px; min-height:40px;
+  cursor:pointer; font-weight:600; font-size:.9rem; color:var(--muted); white-space:nowrap;
+}
+.pill.done{background:var(--accent-soft); border-color:var(--accent); color:var(--fg)}
+.meta{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; color:var(--muted); font-size:.9rem}
+.tag{font-size:.75rem; border:1px dashed var(--muted); border-radius:6px; padding:1px 7px; color:var(--muted)}
+.stars{display:inline-flex}
+.star{
+  border:0; background:transparent; cursor:pointer; font-size:1.7rem; line-height:1; padding:4px 5px;
+  min-width:40px; min-height:44px; color:var(--star-off);
+}
+.star.on{color:var(--star)}
+details{border-top:1px solid var(--line); padding-top:10px}
+summary{cursor:pointer; font-weight:600; min-height:32px}
+.txt{white-space:pre-wrap; margin:6px 0 12px; overflow-wrap:anywhere}
+.empty{border:1px dashed var(--line); border-radius:14px; padding:28px 18px; text-align:center; color:var(--muted)}
+.note{color:var(--muted); font-size:.85rem; margin:0}
+.photo{display:block; width:100%; max-height:260px; object-fit:cover; border-radius:10px; background:var(--accent-soft)}
+#f-photo .photo{margin-bottom:10px}
+[hidden]{display:none !important}
+@media (prefers-reduced-motion: reduce){*{scroll-behavior:auto !important}}
+</style>
+
+<main class="wrap">
+  <header class="head">
+    <div>
+      <h1>Meine Rezepte</h1>
+      <p id="stats"></p>
+    </div>
+    <button class="btn primary" id="btn-new" type="button">Neues Rezept</button>
+  </header>
+
+  <form class="sheet" id="form" hidden novalidate>
+    <h2 id="form-title">Neues Rezept</h2>
+    <div>
+      <label for="f-name">Name des Gerichts</label>
+      <input class="field" id="f-name" type="text" autocomplete="off" placeholder="z. B. Rösti mit Spiegelei">
+      <p class="err" id="f-err" hidden>Bitte gib dem Rezept einen Namen.</p>
+    </div>
+    <div>
+      <label for="f-ingr">Zutaten</label>
+      <textarea class="field" id="f-ingr" placeholder="Eine Zutat pro Zeile"></textarea>
+    </div>
+    <div>
+      <label for="f-steps">Zubereitung</label>
+      <textarea class="field" id="f-steps" placeholder="So wird es gekocht"></textarea>
+    </div>
+    <div>
+      <span class="lbl">Bewertung</span>
+      <div id="f-stars"></div>
+    </div>
+    <div>
+      <span class="lbl">Foto</span>
+      <div id="f-photo"></div>
+      <div class="actions">
+        <button class="btn small" type="button" id="btn-photo">Foto aufnehmen oder wählen</button>
+        <button class="btn small" type="button" id="btn-photo-del" hidden>Foto entfernen</button>
+      </div>
+      <input type="file" id="f-file" accept="image/*" hidden>
+      <p class="err" id="f-photo-err" hidden>Das Bild konnte nicht geladen werden. Bitte wähle eine andere Datei.</p>
+    </div>
+    <div class="row">
+      <label class="check"><input type="checkbox" id="f-cooked"> Schon gekocht</label>
+      <div id="f-date-wrap" hidden>
+        <label for="f-date" class="lbl">Zuletzt gekocht am</label>
+        <input class="field" id="f-date" type="date">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" type="submit">Speichern</button>
+      <button class="btn" type="button" id="btn-cancel">Abbrechen</button>
+    </div>
+  </form>
+
+  <section class="tools" aria-label="Rezepte filtern">
+    <input class="field" id="search" type="search" placeholder="Rezept suchen" aria-label="Rezept suchen" autocomplete="off">
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="list" id="list" aria-live="polite"></section>
+  <p class="note" id="note"></p>
+</main>
+
+<script>
+(function(){
+  var KEY = 'rezeptbuch.v1';
+  var recipes = [];
+  var filter = 'alle', query = '', editingId = null, confirmId = null, formRating = 0, formPhoto = '';
+
+  function el(tag, opts){
+    var n = document.createElement(tag);
+    opts = opts || {};
+    if (opts.cls) n.className = opts.cls;
+    if (opts.text != null) n.textContent = opts.text;
+    if (opts.attrs) for (var k in opts.attrs) n.setAttribute(k, opts.attrs[k]);
+    for (var i = 2; i < arguments.length; i++) if (arguments[i]) n.appendChild(arguments[i]);
+    return n;
+  }
+  function uid(){ return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function today(){
+    var d = new Date(), m = String(d.getMonth() + 1).padStart(2, '0'), t = String(d.getDate()).padStart(2, '0');
+    return d.getFullYear() + '-' + m + '-' + t;
+  }
+  function fmtDate(s){
+    if (!s) return '';
+    var p = s.split('-'); if (p.length !== 3) return '';
+    return p[2] + '.' + p[1] + '.' + p[0];
+  }
+
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) { var d = JSON.parse(raw); if (Array.isArray(d)) return d; }
+    } catch (e) {}
+    return null;
+  }
+  var saveFailed = false;
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(recipes)); saveFailed = false; } catch (e) { saveFailed = true; } }
+
+  function seed(){
+    return [
+      { id: uid(), example: true, name: 'Älplermagronen', cooked: false, rating: 0, cookedAt: '',
+        ingredients: '300 g Hörnli\n3 mittelgrosse Kartoffeln\n150 g Greyerzer\n2 Zwiebeln\n2 dl Rahm\nButter',
+        steps: 'Kartoffeln würfeln und mit den Hörnli in Salzwasser garen. Abgiessen, mit Rahm und Käse mischen. Zwiebeln in Butter goldbraun braten und darüber geben. Dazu passt Apfelmus.' },
+      { id: uid(), example: true, name: 'Rösti mit Spiegelei', cooked: true, rating: 4, cookedAt: '2026-11-14',
+        ingredients: '800 g festkochende Kartoffeln\nButter oder Bratfett\nSalz\n4 Eier',
+        steps: 'Kartoffeln am Vortag kochen, schälen und raffeln. In der Pfanne mit Butter knusprig braten, dabei einmal wenden. Mit Spiegelei servieren.' },
+      { id: uid(), example: true, name: 'Zürcher Geschnetzeltes', cooked: false, rating: 0, cookedAt: '',
+        ingredients: '500 g Kalbfleisch\n250 g Champignons\n1 Zwiebel\n1 dl Weisswein\n2 dl Rahm\nPetersilie',
+        steps: 'Fleisch in Streifen schneiden und portionsweise scharf anbraten. Zwiebel und Pilze andünsten, mit Weisswein ablöschen, Rahm zugeben und kurz einkochen. Fleisch wieder dazugeben.' }
+    ];
+  }
+
+  function makeStars(value, onPick, label){
+    var wrap = el('div', { cls: 'stars', attrs: { role: 'group', 'aria-label': label || 'Bewertung' } });
+    for (var i = 1; i <= 5; i++) {
+      (function(n){
+        var b = el('button', { cls: 'star' + (n <= value ? ' on' : ''), text: '★',
+          attrs: { type: 'button', 'aria-label': n + (n === 1 ? ' Stern' : ' Sterne'), 'aria-pressed': String(n === value) } });
+        b.addEventListener('click', function(){ onPick(n === value ? 0 : n); });
+        wrap.appendChild(b);
+      })(i);
+    }
+    return wrap;
+  }
+
+  function renderStats(){
+    var done = recipes.filter(function(r){ return r.cooked; }).length;
+    var open = recipes.length - done;
+    document.getElementById('stats').textContent = recipes.length
+      ? done + ' gekocht, ' + open + ' noch offen'
+      : 'Noch kein Rezept eingetragen';
+  }
+
+  function renderChips(){
+    var box = document.getElementById('chips');
+    box.textContent = '';
+    [['alle', 'Alle'], ['offen', 'Noch nicht gekocht'], ['gekocht', 'Gekocht']].forEach(function(c){
+      var b = el('button', { cls: 'chip', text: c[1], attrs: { type: 'button', 'aria-pressed': String(filter === c[0]) } });
+      b.addEventListener('click', function(){ filter = c[0]; renderChips(); renderList(); });
+      box.appendChild(b);
+    });
+  }
+
+  function renderList(){
+    var list = document.getElementById('list');
+    list.textContent = '';
+    var q = query.trim().toLowerCase();
+    var shown = recipes.filter(function(r){
+      if (filter === 'offen' && r.cooked) return false;
+      if (filter === 'gekocht' && !r.cooked) return false;
+      if (q && (r.name + ' ' + r.ingredients).toLowerCase().indexOf(q) === -1) return false;
+      return true;
+    });
+    if (!shown.length) {
+      list.appendChild(el('div', { cls: 'empty',
+        text: recipes.length ? 'Kein Rezept passt zu dieser Auswahl.' : 'Tippe oben auf «Neues Rezept», um das erste Gericht einzutragen.' }));
+    }
+    shown.forEach(function(r){ list.appendChild(renderCard(r)); });
+    document.getElementById('note').textContent = saveFailed
+      ? 'Der Speicher dieses Browsers ist voll, die letzte Änderung wurde nicht gesichert. Entferne ein Bild oder ein Rezept.'
+      : recipes.some(function(r){ return r.example; })
+      ? 'Rezepte mit der Markierung «Beispiel» sind Vorschläge zum Ausprobieren. Du kannst sie bearbeiten oder löschen.'
+      : '';
+  }
+
+  function renderCard(r){
+    var card = el('article', { cls: 'card' });
+    if (r.photo) card.appendChild(el('img', { cls: 'photo', attrs: { src: r.photo, alt: 'Foto von ' + r.name, loading: 'lazy' } }));
+
+    var pill = el('button', { cls: 'pill' + (r.cooked ? ' done' : ''),
+      text: r.cooked ? '✓ Gekocht' : 'Noch nicht gekocht',
+      attrs: { type: 'button', 'aria-pressed': String(r.cooked), 'aria-label': r.cooked ? 'Gekocht. Tippen, um als nicht gekocht zu markieren' : 'Noch nicht gekocht. Tippen, um als gekocht zu markieren' } });
+    pill.addEventListener('click', function(){
+      r.cooked = !r.cooked;
+      r.cookedAt = r.cooked ? (r.cookedAt || today()) : '';
+      save(); renderAll();
+    });
+    card.appendChild(el('div', { cls: 'card-top' }, el('h2', { text: r.name }), pill));
+
+    var meta = el('div', { cls: 'meta' });
+    meta.appendChild(makeStars(r.rating, function(n){ r.rating = n; save(); renderList(); }, 'Bewertung für ' + r.name));
+    if (r.cooked && r.cookedAt) meta.appendChild(el('span', { text: 'zuletzt gekocht am ' + fmtDate(r.cookedAt) }));
+    if (r.example) meta.appendChild(el('span', { cls: 'tag', text: 'Beispiel' }));
+    card.appendChild(meta);
+
+    if (r.ingredients || r.steps) {
+      var d = el('details', {}, el('summary', { text: 'Zutaten und Zubereitung' }));
+      if (r.ingredients) { d.appendChild(el('h3', { text: 'Zutaten', attrs: { style: 'font-size:1rem;margin-top:8px' } })); d.appendChild(el('p', { cls: 'txt', text: r.ingredients })); }
+      if (r.steps) { d.appendChild(el('h3', { text: 'Zubereitung', attrs: { style: 'font-size:1rem' } })); d.appendChild(el('p', { cls: 'txt', text: r.steps })); }
+      card.appendChild(d);
+    }
+
+    var acts = el('div', { cls: 'actions' });
+    if (confirmId === r.id) {
+      var yes = el('button', { cls: 'btn small danger', text: 'Wirklich löschen', attrs: { type: 'button' } });
+      yes.addEventListener('click', function(){
+        recipes = recipes.filter(function(x){ return x.id !== r.id; });
+        confirmId = null; save(); renderAll();
+      });
+      var no = el('button', { cls: 'btn small', text: 'Abbrechen', attrs: { type: 'button' } });
+      no.addEventListener('click', function(){ confirmId = null; renderList(); });
+      acts.appendChild(yes); acts.appendChild(no);
+    } else {
+      var ed = el('button', { cls: 'btn small', text: 'Bearbeiten', attrs: { type: 'button' } });
+      ed.addEventListener('click', function(){ openForm(r); });
+      var del = el('button', { cls: 'btn small', text: 'Löschen', attrs: { type: 'button' } });
+      del.addEventListener('click', function(){ confirmId = r.id; renderList(); });
+      acts.appendChild(ed); acts.appendChild(del);
+    }
+    card.appendChild(acts);
+    return card;
+  }
+
+  function renderAll(){ renderStats(); renderChips(); renderList(); }
+
+  /* Formular */
+  var form = document.getElementById('form');
+  var fName = document.getElementById('f-name'), fIngr = document.getElementById('f-ingr'), fSteps = document.getElementById('f-steps');
+  var fCooked = document.getElementById('f-cooked'), fDate = document.getElementById('f-date'), fDateWrap = document.getElementById('f-date-wrap');
+  var fErr = document.getElementById('f-err');
+  var fPhotoBox = document.getElementById('f-photo'), fFile = document.getElementById('f-file');
+  var fPhotoErr = document.getElementById('f-photo-err'), fPhotoDel = document.getElementById('btn-photo-del');
+
+  function renderPhoto(){
+    fPhotoBox.textContent = '';
+    if (formPhoto) fPhotoBox.appendChild(el('img', { cls: 'photo', attrs: { src: formPhoto, alt: 'Vorschau des Fotos' } }));
+    fPhotoDel.hidden = !formPhoto;
+  }
+  function shrinkImage(file, done, fail){
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function(){
+      var s = Math.min(1, 900 / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      done(c.toDataURL('image/jpeg', 0.8));
+    };
+    img.onerror = function(){ URL.revokeObjectURL(url); fail(); };
+    img.src = url;
+  }
+  document.getElementById('btn-photo').addEventListener('click', function(){ fFile.click(); });
+  fPhotoDel.addEventListener('click', function(){ formPhoto = ''; fFile.value = ''; renderPhoto(); });
+  fFile.addEventListener('change', function(){
+    var f = fFile.files && fFile.files[0];
+    if (!f) return;
+    fPhotoErr.hidden = true;
+    shrinkImage(f, function(data){ formPhoto = data; renderPhoto(); }, function(){ fPhotoErr.hidden = false; });
+    fFile.value = '';
+  });
+
+  function renderFormStars(){
+    var box = document.getElementById('f-stars');
+    box.textContent = '';
+    box.appendChild(makeStars(formRating, function(n){ formRating = n; renderFormStars(); }, 'Bewertung'));
+  }
+  function syncDate(){ fDateWrap.hidden = !fCooked.checked; if (fCooked.checked && !fDate.value) fDate.value = today(); }
+  fCooked.addEventListener('change', syncDate);
+
+  function openForm(r){
+    editingId = r ? r.id : null;
+    document.getElementById('form-title').textContent = r ? 'Rezept bearbeiten' : 'Neues Rezept';
+    fName.value = r ? r.name : '';
+    fIngr.value = r ? r.ingredients : '';
+    fSteps.value = r ? r.steps : '';
+    fCooked.checked = r ? r.cooked : false;
+    fDate.value = r ? r.cookedAt : '';
+    formRating = r ? r.rating : 0;
+    formPhoto = r ? (r.photo || '') : '';
+    fPhotoErr.hidden = true;
+    renderPhoto();
+    fErr.hidden = true;
+    syncDate();
+    renderFormStars();
+    form.hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    fName.focus({ preventScroll: true });
+  }
+  function closeForm(){ form.hidden = true; editingId = null; }
+
+  document.getElementById('btn-new').addEventListener('click', function(){ openForm(null); });
+  document.getElementById('btn-cancel').addEventListener('click', closeForm);
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = fName.value.trim();
+    if (!name) { fErr.hidden = false; fName.focus(); return; }
+    var data = {
+      name: name, ingredients: fIngr.value.trim(), steps: fSteps.value.trim(),
+      cooked: fCooked.checked, rating: formRating, photo: formPhoto,
+      cookedAt: fCooked.checked ? (fDate.value || today()) : ''
+    };
+    if (editingId) {
+      recipes = recipes.map(function(r){
+        if (r.id !== editingId) return r;
+        var u = { id: r.id }; for (var k in data) u[k] = data[k];
+        return u;
+      });
+    } else {
+      data.id = uid(); recipes.unshift(data);
+    }
+    save(); closeForm(); renderAll();
+  });
+
+  document.getElementById('search').addEventListener('input', function(e){ query = e.target.value; renderList(); });
+
+  var saved = load();
+  if (saved) recipes = saved; else { recipes = seed(); save(); }
+  renderAll();
+})();
+</script>
+
+</body></html>
